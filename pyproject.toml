@@ -19,6 +19,7 @@ visualization = ["matplotlib>=3.8"]
 [project.scripts]
 apn-demo = "apn.app:main"
 apn-navigate = "apn.app:navigation_main"
+apn-perception = "apn.app:perception_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apn"]
