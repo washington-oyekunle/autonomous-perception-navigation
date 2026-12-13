@@ -40,7 +40,6 @@ class World2D:
         dx, dy = cos(angle), sin(angle)
         nearest = max_range
 
-        # World boundary intersections.
         if dx > 1e-12:
             nearest = min(nearest, (self.width - x) / dx)
         elif dx < -1e-12:
@@ -50,12 +49,23 @@ class World2D:
         elif dy < -1e-12:
             nearest = min(nearest, (0.0 - y) / dy)
 
-        # Slab intersection with each axis-aligned rectangle.
         for box in self.obstacles:
-            tx1 = (box.x_min - x) / dx if abs(dx) > 1e-12 else (-inf if box.x_min <= x <= box.x_max else inf)
-            tx2 = (box.x_max - x) / dx if abs(dx) > 1e-12 else (inf if box.x_min <= x <= box.x_max else inf)
-            ty1 = (box.y_min - y) / dy if abs(dy) > 1e-12 else (-inf if box.y_min <= y <= box.y_max else inf)
-            ty2 = (box.y_max - y) / dy if abs(dy) > 1e-12 else (inf if box.y_min <= y <= box.y_max else inf)
+            if abs(dx) > 1e-12:
+                tx1 = (box.x_min - x) / dx
+                tx2 = (box.x_max - x) / dx
+            elif box.x_min <= x <= box.x_max:
+                tx1, tx2 = -inf, inf
+            else:
+                continue
+
+            if abs(dy) > 1e-12:
+                ty1 = (box.y_min - y) / dy
+                ty2 = (box.y_max - y) / dy
+            elif box.y_min <= y <= box.y_max:
+                ty1, ty2 = -inf, inf
+            else:
+                continue
+
             t_enter = max(min(tx1, tx2), min(ty1, ty2))
             t_exit = min(max(tx1, tx2), max(ty1, ty2))
             if t_exit >= max(t_enter, 0.0):
