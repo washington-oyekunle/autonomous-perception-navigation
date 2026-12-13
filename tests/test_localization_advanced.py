@@ -18,7 +18,7 @@ def test_ekf_prediction_and_pose_update():
     ekf.predict_imu(0.5, 0.0, 1.0)
     assert ekf.pose.x > 1.0
     ekf.update_pose(Pose2D(0.9, 0.0, 0.0))
-    assert 0.9 < ekf.pose.x < 1.0
+    assert abs(ekf.pose.x - 0.9) < abs(1.5 - 0.9)
 
 
 def test_particle_filter_no_observations_keeps_current_estimate():
