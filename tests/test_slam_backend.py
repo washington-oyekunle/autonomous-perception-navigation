@@ -1,7 +1,7 @@
-from math import cos, sin
+from math import cos
 from apn.models import LaserScan, Pose2D
 from apn.slam.scan_matching import ICPScanMatcher
-from apn.slam.pose_graph import LoopClosureDetector, PoseGraph, relative_pose
+from apn.slam.pose_graph import LoopClosureDetector, PoseGraph
 
 
 def test_icp_recovers_small_pose_offset():
