@@ -52,7 +52,7 @@ class DifferentialDriveRobot:
             or pose.y + self.radius > world.height
         ):
             return True
-        for box in world.obstacles:
+        for box in world.all_obstacles:
             closest_x = max(box.x_min, min(pose.x, box.x_max))
             closest_y = max(box.y_min, min(pose.y, box.y_max))
             if (pose.x - closest_x) ** 2 + (pose.y - closest_y) ** 2 < self.radius**2:
