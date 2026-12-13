@@ -6,7 +6,7 @@ from apn.simulation.world import DynamicObstacle, Rectangle, World2D
 
 def test_dynamic_obstacle_moves_and_changes_lidar_return():
     world = World2D(10, 6)
-    world.add_dynamic_obstacle(DynamicObstacle(Rectangle(4, 2, 4.5, 3), 1.0, 0.0))
+    world.add_dynamic_obstacle(DynamicObstacle(Rectangle(4, 2, 4.5, 3), -1.0, 0.0))
     lidar = Lidar2D(LidarConfig(num_rays=3, field_of_view=0.2, range_max=8))
     pose = Pose2D(1, 2.5, 0)
     before = lidar.scan(world, pose).ranges[1]
