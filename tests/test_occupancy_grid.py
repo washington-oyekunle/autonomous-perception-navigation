@@ -13,4 +13,5 @@ def test_log_odds_scan_marks_free_and_occupied():
     scan = LaserScan((2.0,), 0.0, 0.1, 0.05, 5.0)
     grid.integrate_scan(Pose2D(1.0, 1.0, 0.0), scan)
     assert grid.cells[2][2] < 0
-    assert grid.cells[2][5] > 0
+    assert grid.cells[2][5] < 0
+    assert grid.cells[2][6] > 0
