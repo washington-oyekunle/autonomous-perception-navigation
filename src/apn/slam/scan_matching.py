@@ -59,7 +59,7 @@ class ICPScanMatcher:
 
     def match(self, scan: LaserScan, initial_pose: Pose2D,
               target_points: list[tuple[float, float]]) -> ScanMatchResult:
-        source = scan_points(scan)
+        source = scan_points(scan, stride=2)
         if len(source) < self.min_correspondences or len(target_points) < self.min_correspondences:
             return ScanMatchResult(initial_pose, False, 0, 0, float("inf"))
         pose = initial_pose
@@ -78,7 +78,7 @@ class ICPScanMatcher:
             if count < self.min_correspondences:
                 return ScanMatchResult(pose, False, iteration, count, float("inf"))
             dx, dy, dyaw = _rigid_fit([p[0] for p in pairs], [p[1] for p in pairs])
-            pose = Pose2D(pose.x+dx, pose.y+dy, pose.yaw+dyaw)
+            pose = Pose2D(c*pose.x-s*pose.y+dx, s*pose.x+c*pose.y+dy,\n                          atan2(sin(pose.yaw+dyaw), cos(pose.yaw+dyaw)))
             error = mean(hypot(a[0]-b[0], a[1]-b[1]) for a, b in pairs)
             if abs(previous-error) < self.tolerance and hypot(dx, dy) < self.tolerance and abs(dyaw) < self.tolerance:
                 return ScanMatchResult(pose, True, iteration, count, error)
