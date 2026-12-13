@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import pi
 from random import Random
-
-from apn.models import Pose2D
 
 
 @dataclass(frozen=True, slots=True)
