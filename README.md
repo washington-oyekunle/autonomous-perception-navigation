@@ -16,6 +16,7 @@ mapping, localization, planning, and autonomous navigation.
 - Robot-footprint obstacle inflation for conservative route planning.
 - Closed-loop waypoint navigation in a deterministic corridor benchmark.
 - Per-run JSON metrics and automated tests in GitHub Actions.
+- Synthetic pinhole camera, colour-blob object detection, and multi-object tracking.
 
 ## Quick start
 
@@ -26,6 +27,7 @@ python -m pip install -e ".[dev]"
 pytest
 apn-demo
 apn-navigate
+apn-perception
 ```
 
 Optional occupancy-grid plot:
@@ -48,6 +50,15 @@ error, collision events, route size, and mapped occupied cells.
 **Important experimental boundary:** the current planner uses ground-truth
 geometry. The online LiDAR map is measured but is not yet used for planning.
 This is deliberately not described as SLAM or fully sensor-driven autonomy.
+
+## Visual perception baseline
+
+`apn-perception` renders a deterministic synthetic camera frame, segments red
+landmark blobs, and associates detections over consecutive frames. It reports
+track IDs and image-space motion estimates. This validates the camera /
+detector / tracker interfaces without heavyweight dependencies; it is not a
+trained object detector and should not be confused with real-world visual
+recognition accuracy.
 
 ## Architecture
 
