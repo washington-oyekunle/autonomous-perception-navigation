@@ -20,6 +20,11 @@ mapping, localization, planning, and autonomous navigation.
 - Wheel odometry with optional Gaussian noise and pose-error reporting.
 - Synthetic pinhole camera, colour-blob object detection, and multi-object tracking.
 - Geometric camera–LiDAR association (fusion interface).
+- IMU noise/bias model, planar EKF, and Monte-Carlo range localization.
+- Learned detector adapter for optional Ultralytics YOLO weights.
+- SLAM/map evaluation metrics against simulator ground truth.
+- Dynamic obstacles, LiDAR reactive avoidance, and recovery state machine.
+- Optional ROS 2 bridge, URDF, Gazebo world, and launch assets.
 - Per-run JSON metrics and automated tests in GitHub Actions.
 
 ## Quick start
@@ -34,6 +39,8 @@ apn-navigate
 apn-navigate --mode online
 apn-perception
 apn-fusion
+apn-slam-eval
+apn-dynamic
 ```
 
 Optional occupancy-grid plot:
@@ -62,6 +69,41 @@ odometry error, and map coverage ratio.
 geometry for the initial plan. Online mode uses the sensor-built map for
 replanning but does not yet include full SLAM or localization feedback into
 control. Neither should be described as finished real-world autonomy.
+
+## Localization
+
+The IMU model provides noisy yaw-rate and forward-acceleration samples.
+The planar EKF fuses velocity prediction with absolute pose fixes and estimates
+gyro bias. The particle filter performs Monte-Carlo localization from known-map
+range observations. These are algorithm baselines, not production-grade sensor
+calibration or a full 3D inertial navigation stack.
+
+## Learned detector
+
+Install `python -m pip install -e ".[learned]"` to enable the optional
+Ultralytics YOLO adapter. Supply a compatible model weights file and an image
+path or RGB array. Model weights and datasets are not bundled in this repository.
+
+## SLAM evaluation
+
+`apn-slam-eval` scores trajectory error and occupancy-map quality against
+simulator ground truth. It integrates scans at estimated poses, then reports
+trajectory RMSE, map precision/recall/F1/IoU, and known-cell coverage. The
+current harness does not implement loop closure or pose-graph optimization.
+
+## Dynamic obstacles and recovery
+
+The simulator supports translating obstacles. A LiDAR reactive layer slows or
+stops the robot near hazards, while a deterministic recovery state machine
+backs up, rotates, and cools down after repeated blocked motion.
+Run `apn-dynamic` for the integrated moving-obstacle scenario.
+
+## ROS 2 / Gazebo
+
+Optional starter assets live in `ros2_ws/src`. See
+[docs/ROS2_GAZEBO.md](docs/ROS2_GAZEBO.md). The bridge and world are integration
+scaffolding; robot actuation plugins and sensor bridge configuration remain
+distribution-specific setup work.
 
 ## Visual perception & fusion baseline
 
