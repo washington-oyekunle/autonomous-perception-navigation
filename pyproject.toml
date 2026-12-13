@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "autonomous-perception-navigation"
-version = "0.3.0"
-description = "Simulation-first autonomous perception, mapping, planning, and navigation research platform."
+version = "0.4.0"
+description = "Simulation-first autonomous perception, mapping, planning, SLAM, and navigation research platform."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
@@ -24,6 +24,7 @@ apn-perception = "apn.app:perception_main"
 apn-fusion = "apn.app:fusion_main"
 apn-slam-eval = "apn.app:slam_main"
 apn-dynamic = "apn.app:dynamic_main"
+apn-kitti = "apn.datasets.benchmark:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apn"]
