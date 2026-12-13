@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import cos, sin, tan
 
 from apn.models import Pose2D
 
@@ -50,8 +51,7 @@ class SyntheticCamera:
     ) -> ImageFrame:
         cfg = self.config
         pixels = [[(18, 18, 22) for _ in range(cfg.width)] for _ in range(cfg.height)]
-        focal = (cfg.width / 2) / __import__("math").tan(cfg.horizontal_fov_rad / 2)
-        from math import cos, sin
+        focal = (cfg.width / 2) / tan(cfg.horizontal_fov_rad / 2)
 
         for landmark in landmarks:
             dx, dy = landmark.x - pose.x, landmark.y - pose.y
