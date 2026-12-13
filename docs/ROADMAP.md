@@ -3,41 +3,41 @@
 ## M0 — Foundation
 - [x] Define scope, package boundaries, and CI.
 - [x] Add geometry, LiDAR, world, robot, mapping, planning, and control primitives.
-- [x] Establish a passing automated test baseline.
+- [x] Establish automated tests and static analysis.
 
-## M1 — Reliable simulation
-- [x] Add deterministic benchmark scenarios and repeatable time steps.
-- [x] Measure travelled distance, collision events, and simulated time.
-- [x] Add configurable sensor and odometry noise (odometry implemented).
-- [x] Add intermediate-sample (swept-footprint approximation) collision checking.
+## M1 — Reliable simulation and navigation
+- [x] Deterministic benchmark scenarios and repeatable time steps.
+- [x] Swept-footprint collision approximation.
+- [x] Online occupancy mapping, replanning, and odometry error metrics.
+- [x] Dynamic obstacle simulation and LiDAR reactive avoidance.
+- [x] Backup / rotate / cooldown recovery state machine.
+- [ ] Add multi-agent and richer moving-obstacle scenarios.
 
-## M2 — Mapping and planning
-- [x] Add occupancy mapping and conservative footprint inflation.
-- [x] Add A* route planning and closed-loop waypoint following.
-- [x] Measure navigation success and goal error.
-- [x] Add map save/load metadata and map-quality metrics.
-- [x] Feed online sensor maps into planning and add dynamic replanning (baseline).
+## M2 — Visual perception
+- [x] Synthetic camera and colour segmentation baseline.
+- [x] Multi-object tracking and camera–LiDAR association.
+- [x] Optional Ultralytics learned detector adapter for real images.
+- [ ] Evaluate learned models on a documented real-image dataset with precision/recall and latency.
+- [ ] Calibrate camera intrinsics/extrinsics and perform semantic sensor fusion.
 
-## M3 — Visual perception
-- [x] Add deterministic synthetic camera model.
-- [x] Add colour-blob detection baseline.
-- [x] Add nearest-neighbour multi-object tracking with missed-detection handling.
-- [ ] Add real-image dataset evaluation and learned detector adapter.
-- [x] Fuse image detections with LiDAR range measurements (geometric association).
+## M3 — Localization and SLAM evaluation
+- [x] Wheel odometry with configurable noise.
+- [x] Planar IMU model with bias and Gaussian noise.
+- [x] EKF prediction/update baseline with gyro-bias estimation.
+- [x] Monte-Carlo range-based particle-filter localization baseline.
+- [x] Trajectory RMSE and occupancy-map precision/recall/F1/IoU against simulator truth.
+- [ ] Implement scan matching and pose-graph SLAM with loop closure.
+- [ ] Run multi-seed benchmark sweeps and publish aggregate reports.
 
-## M4 — Localization and SLAM
-- [x] Add wheel odometry model (with noise).
-- [ ] Add IMU model.
-- [ ] Implement localization baseline and sensor fusion (EKF / particle filter).
-- [ ] Evaluate scan matching and SLAM against ground truth.
+## M4 — ROS 2 / Gazebo
+- [x] ROS 2 message bridge starter for cmd_vel, scan, odometry, and camera.
+- [x] Differential-drive Gazebo model with LiDAR, camera, and IMU sensor assets.
+- [x] Gazebo world, ROS topic bridge configuration, and launch package.
+- [ ] Validate workspace build and launch on a real ROS 2 Jazzy + Gazebo Harmonic installation.
+- [ ] Complete TF, controller, and sensor plugin configuration and closed-loop APN node.
+- [ ] Add bag recording/replay and hardware-in-the-loop harness.
 
-## M5 — Robotics middleware
-- [ ] Define ROS 2 message and node boundaries.
-- [ ] Add ROS 2 adapters without coupling core algorithms to ROS.
-- [ ] Integrate Gazebo simulation and recorded bag replay.
-
-## M6 — Research and release
-- [ ] Define benchmark scenarios and baselines.
-- [ ] Publish reproducible benchmark reports.
-- [ ] Profile CPU and memory use.
-- [ ] Document limitations, safety case, and known failure modes.
+## M5 — Research and release
+- [ ] Benchmark against established localization and SLAM baselines.
+- [ ] Profile CPU, memory, and real-time factor.
+- [ ] Document failure modes, calibration, and safety case.
