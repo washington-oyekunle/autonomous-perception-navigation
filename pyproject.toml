@@ -15,12 +15,15 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5", "mypy>=1.10"]
 visualization = ["matplotlib>=3.8"]
+learned = ["ultralytics>=8.2"]
 
 [project.scripts]
 apn-demo = "apn.app:main"
 apn-navigate = "apn.app:navigation_main"
 apn-perception = "apn.app:perception_main"
 apn-fusion = "apn.app:fusion_main"
+apn-slam-eval = "apn.app:slam_main"
+apn-dynamic = "apn.app:dynamic_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apn"]
