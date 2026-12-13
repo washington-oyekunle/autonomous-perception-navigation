@@ -27,9 +27,9 @@ For ROS 2, use a machine with ROS 2 Jazzy, Gazebo Harmonic, `ros_gz`, and `colco
 
 1. **Perception and mapping (40 seconds):** show the simulated LiDAR scan and occupancy grid. Explain that each ray marks free cells and its return marks an occupied endpoint.
 2. **Planning (40 seconds):** run `apn-navigate --mode online`. Explain A* global planning and the feedback controller.
-3. **Dynamic environment (40 seconds):** run `apn-dynamic`. Point out obstacle avoidance and recovery attempts.
-4. **SLAM architecture (40 seconds):** explain ICP scan registration, sequential relative-pose constraints, revisit proposals, ICP verification, and pose-graph relaxation.
-5. **Engineering discipline (20 seconds):** show CI and explain the benchmark boundary: KITTI reader/runner exists, but the dataset has not been downloaded or executed in this environment; its current motion prior uses ground-truth poses.
+3. **Dynamic environment (30 seconds):** run `apn-dynamic`. Point out obstacle avoidance and recovery attempts.\n4. **Exploration (20 seconds):** explain frontier detection and reachable free-space goal selection in `apn.planning.exploration`. This is a goal selector, not yet a continuous autonomous mission executive.
+5. **SLAM architecture (40 seconds):** explain ICP scan registration, sequential relative-pose constraints, revisit proposals, ICP verification, and pose-graph relaxation.
+6. **Engineering discipline (20 seconds):** show CI and explain the benchmark boundary: KITTI reader/runner exists, but the dataset has not been downloaded or executed in this environment; its current motion prior uses ground-truth poses.
 
 ## Technical explanation
 
