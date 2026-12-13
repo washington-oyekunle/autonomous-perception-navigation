@@ -17,7 +17,7 @@ A simulation-first robotics research platform for 2-D perception, mapping, local
 - Keyframe-based SLAM with sequential pose constraints and ICP-verified loop-closure proposals.
 - Anchor-fixed weighted pose-graph relaxation.
 - KITTI odometry sequence reader and ATE diagnostic runner.
-- ROS 2 goal-following node connected to scan, odometry, goal, velocity, map, and SLAM-pose topics.
+- Frontier-based exploration goal selection using the occupancy grid and A*.\n- ROS 2 goal-following node connected to scan, odometry, goal, velocity, map, and SLAM-pose topics.
 
 ## Quick start
 
