@@ -7,6 +7,9 @@ import json
 from apn.mapping.occupancy_grid import OccupancyGrid
 from apn.models import Pose2D
 from apn.navigation.autonomy import run_navigation
+from apn.perception.camera import Landmark, SyntheticCamera
+from apn.perception.detector import ColourBlobDetector
+from apn.perception.tracking import MultiObjectTracker
 from apn.simulation.lidar import Lidar2D, LidarConfig
 from apn.simulation.robot import DifferentialDriveRobot
 from apn.simulation.scenarios import corridor_world
@@ -58,6 +61,27 @@ def run_navigation_demo() -> None:
     print(json.dumps(metrics.to_dict(), indent=2))
 
 
+def run_perception_demo() -> None:
+    camera = SyntheticCamera()
+    detector = ColourBlobDetector()
+    tracker = MultiObjectTracker()
+    landmarks = [Landmark(1, 3.0, 0.0), Landmark(2, 4.0, 1.0)]
+    for frame_index in range(3):
+        pose = Pose2D(0.2 * frame_index, 0.0, 0.0)
+        frame = camera.render(pose, landmarks, timestamp=frame_index / 10)
+        detections = detector.detect(frame)
+        tracks = tracker.update(detections)
+        print(json.dumps({
+            "frame": frame_index,
+            "detections": len(detections),
+            "tracks": [
+                {"id": t.track_id, "x": round(t.x, 1), "y": round(t.y, 1),
+                 "vx": round(t.velocity_x, 1), "vy": round(t.velocity_y, 1)}
+                for t in tracks
+            ],
+        }))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plot", action="store_true", help="display the occupancy grid")
@@ -67,6 +91,10 @@ def main() -> None:
 
 def navigation_main() -> None:
     run_navigation_demo()
+
+
+def perception_main() -> None:
+    run_perception_demo()
 
 
 if __name__ == "__main__":
