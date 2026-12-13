@@ -57,8 +57,8 @@ def run_dynamic_navigation(world: World2D, start: Pose2D, goal: tuple[float, flo
             waypoints[index][0] - robot.pose.x, waypoints[index][1] - robot.pose.y
         ) < 0.2:
             index += 1
-        command = controller.command(robot.pose, waypoints[index])
-        command = avoider.filter(command, scan)
+        desired_command = controller.command(robot.pose, waypoints[index])
+        command = avoider.filter(desired_command, scan)
         override = recovery.command()
         if override is not None:
             command = override
@@ -68,7 +68,7 @@ def run_dynamic_navigation(world: World2D, start: Pose2D, goal: tuple[float, flo
         distance += moved
         if command.linear > 0.05 and moved < 1e-5:
             blocked += 1
-        recovery.observe(commanded_forward=command.linear > 0.05, moved_distance=moved)
+        recovery.observe(commanded_forward=desired_command.linear > 0.05, moved_distance=moved)
         if hypot(goal[0] - robot.pose.x, goal[1] - robot.pose.y) <= 0.25:
             success = True
             break
