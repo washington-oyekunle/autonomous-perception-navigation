@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "autonomous-perception-navigation"
-version = "0.2.0"
+version = "0.3.0"
 description = "Simulation-first autonomous perception, mapping, planning, and navigation research platform."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,6 +20,7 @@ visualization = ["matplotlib>=3.8"]
 apn-demo = "apn.app:main"
 apn-navigate = "apn.app:navigation_main"
 apn-perception = "apn.app:perception_main"
+apn-fusion = "apn.app:fusion_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apn"]

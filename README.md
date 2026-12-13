@@ -3,20 +3,24 @@
 A simulation-first robotics research platform for environmental perception,
 mapping, localization, planning, and autonomous navigation.
 
-**Current status:** Milestone 1 integration baseline  
+**Current status:** Milestone 2 / early Milestone 3–4 foundation  
 **Language:** Python 3.11+  
-**Core dependencies:** Python standard library only
+**Core dependencies:** Python standard library only  
+**Version:** 0.3.0
 
 ## What works today
 
-- Differential-drive robot simulation with footprint collision checks.
+- Differential-drive robot simulation with intermediate-sample collision checks.
 - Configurable 2D LiDAR ray casting.
-- Log-odds occupancy mapping from range scans.
+- Log-odds occupancy mapping from range scans, with save/load and quality metrics.
 - 8-connected A* planning with unknown-space and diagonal-corner safeguards.
 - Robot-footprint obstacle inflation for conservative route planning.
 - Closed-loop waypoint navigation in a deterministic corridor benchmark.
-- Per-run JSON metrics and automated tests in GitHub Actions.
+- **Online-map replanning mode** (plan from the robot’s own occupancy grid).
+- Wheel odometry with optional Gaussian noise and pose-error reporting.
 - Synthetic pinhole camera, colour-blob object detection, and multi-object tracking.
+- Geometric camera–LiDAR association (fusion interface).
+- Per-run JSON metrics and automated tests in GitHub Actions.
 
 ## Quick start
 
@@ -27,7 +31,9 @@ python -m pip install -e ".[dev]"
 pytest
 apn-demo
 apn-navigate
+apn-navigate --mode online
 apn-perception
+apn-fusion
 ```
 
 Optional occupancy-grid plot:
@@ -40,44 +46,58 @@ apn-demo --plot
 ## Navigation benchmark
 
 `apn-navigate` runs a deterministic environment with alternating wall openings.
-It builds a conservative ground-truth planning map, computes an A* route,
-follows it with a bounded differential-drive controller, and independently
+It builds a conservative ground-truth planning map (default), computes an A*
+route, follows it with a bounded differential-drive controller, and independently
 integrates simulated LiDAR scans into an online occupancy grid.
 
+Use `--mode online` to enable periodic replanning from the robot’s own map
+(unknown cells remain blocked). Parallel wheel odometry reports dead-reckoning
+error against simulator ground truth.
+
 The report includes success, simulated time, travelled distance, final goal
-error, collision events, route size, and mapped occupied cells.
+error, collision events, route size, mapped occupied cells, replan count,
+odometry error, and map coverage ratio.
 
-**Important experimental boundary:** the current planner uses ground-truth
-geometry. The online LiDAR map is measured but is not yet used for planning.
-This is deliberately not described as SLAM or fully sensor-driven autonomy.
+**Important experimental boundary:** ground-truth mode still uses simulator
+geometry for the initial plan. Online mode uses the sensor-built map for
+replanning but does not yet include full SLAM or localization feedback into
+control. Neither should be described as finished real-world autonomy.
 
-## Visual perception baseline
+## Visual perception & fusion baseline
 
 `apn-perception` renders a deterministic synthetic camera frame, segments red
-landmark blobs, and associates detections over consecutive frames. It reports
-track IDs and image-space motion estimates. This validates the camera /
-detector / tracker interfaces without heavyweight dependencies; it is not a
-trained object detector and should not be confused with real-world visual
-recognition accuracy.
+landmark blobs, and associates detections over consecutive frames.
+
+`apn-fusion` demonstrates nearest-neighbour association of visual tracks with
+LiDAR range returns in the robot frame. This validates the fusion interface;
+it is not a trained detector or a full multi-hypothesis tracker.
 
 ## Architecture
 
 - `models.py`: shared pose, point, and scan types.
 - `simulation/`: world, robot, LiDAR, and benchmark scenarios.
-- `mapping/`: log-odds occupancy grid.
+- `mapping/`: log-odds occupancy grid with serialization.
 - `planning/`: A* path search and grid-to-world conversion.
 - `navigation/`: waypoint control and closed-loop experiment runner.
+- `localization/`: wheel odometry and dead-reckoning estimates.
+- `perception/`: camera, detector, tracker, and fusion helpers.
 
 ## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the full engineering plan.
 
 - [x] Simulation, robot, and LiDAR foundation
 - [x] Occupancy mapping and A* path planning
 - [x] Footprint-aware planning and closed-loop navigation benchmark
-- [ ] Camera image model, visual detections, and multi-object tracking
-- [ ] Odometry, localization, and sensor fusion
-- [ ] Online-map-driven replanning and dynamic obstacle avoidance
-- [ ] SLAM evaluation against simulator ground truth
-- [ ] ROS 2 / Gazebo adapters and reproducible benchmark reports
+- [x] Online-map-driven replanning (baseline)
+- [x] Wheel odometry with configurable noise
+- [x] Map save/load and coverage metrics
+- [x] Synthetic camera, detections, tracking, and LiDAR association
+- [ ] Learned / real-image detector adapter
+- [ ] IMU model and multi-sensor localization (EKF / particle filter)
+- [ ] Full SLAM evaluation against simulator ground truth
+- [ ] Dynamic obstacle avoidance and recovery behaviours
+- [ ] ROS 2 / Gazebo adapters
 
 ## Safety
 
