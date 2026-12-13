@@ -1,23 +1,29 @@
-# Experiments
+# Experiments and metrics
 
-Record the code revision, scenario configuration, random seed, map resolution, sensor configuration, and software versions for every run.
+## Deterministic corridor navigation
 
-## Initial metrics
+Run:
 
-| Metric | Definition |
-|---|---|
-| Goal success rate | Successful goal arrivals / total runs |
-| Collision rate | Runs with one or more collisions / total runs |
-| Path efficiency | Shortest collision-free path length / executed path length |
-| Time to goal | Simulated seconds from start to goal |
-| Mapping error | Occupancy classification agreement against ground truth |
-| Localization error | Position and heading error against simulator ground truth |
-| Compute time | Wall-clock time per planning or perception update |
+```bash
+apn-navigate
+```
 
-## Experiment rules
+The baseline scenario contains three wall segments with alternating openings.
+A conservative ground-truth occupancy grid is inflated by the robot footprint,
+A* computes an 8-connected route, and a differential-drive controller follows
+cell-centre waypoints. A simulated LiDAR scan is integrated into a separate
+online occupancy grid at every time step.
 
-- Run stochastic scenarios with multiple recorded seeds.
-- Report mean, standard deviation, and sample count.
-- Separate tuning scenarios from held-out evaluation scenarios.
-- Include failure cases, not only successful demonstrations.
-- Do not claim real-world performance from simulation-only results.
+The JSON report records:
+
+- **success:** whether the robot reached the goal tolerance.
+- **steps / simulated_seconds:** execution duration.
+- **path_length_m:** distance actually travelled, not grid path cost.
+- **final_goal_error_m:** Euclidean distance to the goal.
+- **collision_events:** attempted forward commands rejected by collision checks.
+- **planned_cells:** number of cells in the A* route.
+- **mapped_occupied_cells:** occupied cells inferred by online LiDAR mapping.
+
+This is a navigation-stack integration benchmark, not a SLAM result: the
+planner uses ground-truth geometry in this milestone. The online map is
+collected independently and is not yet fed back into planning.
