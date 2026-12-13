@@ -1,0 +1,62 @@
+"""Command-line demonstration of the simulation foundation."""
+
+from __future__ import annotations
+
+import argparse
+from math import pi
+
+from apn.mapping.occupancy_grid import OccupancyGrid
+from apn.models import Pose2D
+from apn.simulation.lidar import Lidar2D, LidarConfig
+from apn.simulation.robot import DifferentialDriveRobot
+from apn.simulation.world import Rectangle, World2D
+
+
+def build_demo_world() -> World2D:
+    world = World2D(12.0, 8.0)
+    world.add_obstacle(Rectangle(3.0, 1.0, 3.7, 5.5))
+    world.add_obstacle(Rectangle(6.0, 3.0, 9.0, 3.6))
+    world.add_obstacle(Rectangle(8.5, 5.0, 9.2, 7.0))
+    return world
+
+
+def run_demo(show_plot: bool = False) -> None:
+    world = build_demo_world()
+    robot = DifferentialDriveRobot(Pose2D(1.5, 1.5, 0.0))
+    lidar = Lidar2D(LidarConfig(num_rays=181, range_max=8.0))
+    grid = OccupancyGrid(width=120, height=80, resolution=0.1)
+
+    scan = lidar.scan(world, robot.pose)
+    grid.integrate_scan(robot.pose, scan)
+
+    print("Autonomous Perception & Navigation: sensor smoke test")
+    print(f"Robot pose: x={robot.pose.x:.2f} m, y={robot.pose.y:.2f} m, yaw={robot.pose.yaw:.2f} rad")
+    print(f"LiDAR rays: {len(scan.ranges)}")
+    print(f"Nearest return: {min(scan.ranges):.2f} m")
+    print(f"Mapped occupied cells: {sum(grid.is_occupied(r, c) for r in range(grid.height) for c in range(grid.width))}")
+
+    if show_plot:
+        try:
+            import matplotlib.pyplot as plt
+        except ImportError as exc:
+            raise SystemExit("Install visualization extras: pip install -e '.[visualization]'") from exc
+        image = [[grid.probability(r, c) for c in range(grid.width)] for r in range(grid.height)]
+        plt.imshow(image, origin="lower", cmap="gray_r", extent=(0, 12, 0, 8), vmin=0, vmax=1)
+        plt.scatter([robot.pose.x], [robot.pose.y], marker="o", label="robot")
+        plt.title("Occupancy grid after one LiDAR scan")
+        plt.xlabel("x (m)")
+        plt.ylabel("y (m)")
+        plt.legend()
+        plt.tight_layout()
+        plt.show()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plot", action="store_true", help="display the occupancy grid")
+    args = parser.parse_args()
+    run_demo(show_plot=args.plot)
+
+
+if __name__ == "__main__":
+    main()
