@@ -82,12 +82,12 @@ def main() -> None:
             if distance<0.15:
                 self.cmd_pub.publish(cmd); return
             heading=atan2(dy,dx); error=atan2(sin(heading-self.pose.yaw),cos(heading-self.pose.yaw))
-            ranges=[r for r in self.scan.ranges if self.scan.range_min<=r<self.scan.range_max and abs(self.scan.angle_min+self.scan.ranges.index(r)*self.scan.angle_increment)<0.45]
+            ranges=[r for i,r in enumerate(self.scan.ranges) if self.scan.range_min<=r<self.scan.range_max and abs(self.scan.angle_min+i*self.scan.angle_increment)<0.45]
             front=min(ranges,default=float("inf"))
             if front<0.55:
                 cmd.angular.z=float(self.get_parameter("max_angular_speed").value)*(1.0 if error>=0 else -1.0)
             else:
-                cmd.angular.z=max(-float(self.get_parameter("max_angular_speed").value),min(float(self.get_parameter("max_angular_speed").value,2.0*error)))
+                cmd.angular.z=max(-float(self.get_parameter("max_angular_speed").value),min(float(self.get_parameter("max_angular_speed").value),2.0*error))
                 cmd.linear.x=min(float(self.get_parameter("max_linear_speed").value),0.8*distance)*max(0.0,cos(error))
                 if front<1.0: cmd.linear.x=min(cmd.linear.x,0.08)
             self.cmd_pub.publish(cmd)
