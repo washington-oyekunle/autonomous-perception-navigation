@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from math import pi
 
 from apn.mapping.occupancy_grid import OccupancyGrid
 from apn.models import Pose2D
@@ -33,7 +32,12 @@ def run_demo(show_plot: bool = False) -> None:
     print(f"Robot pose: x={robot.pose.x:.2f} m, y={robot.pose.y:.2f} m, yaw={robot.pose.yaw:.2f} rad")
     print(f"LiDAR rays: {len(scan.ranges)}")
     print(f"Nearest return: {min(scan.ranges):.2f} m")
-    print(f"Mapped occupied cells: {sum(grid.is_occupied(r, c) for r in range(grid.height) for c in range(grid.width))}")
+    occupied = sum(
+        grid.is_occupied(r, c)
+        for r in range(grid.height)
+        for c in range(grid.width)
+    )
+    print(f"Mapped occupied cells: {occupied}")
 
     if show_plot:
         try:
