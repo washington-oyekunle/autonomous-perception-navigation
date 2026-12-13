@@ -1,13 +1,15 @@
-"""Command-line demonstration of the simulation foundation."""
-
+"""Command-line demonstrations for Autonomous Perception & Navigation."""
 from __future__ import annotations
 
 import argparse
+import json
 
 from apn.mapping.occupancy_grid import OccupancyGrid
 from apn.models import Pose2D
+from apn.navigation.autonomy import run_navigation
 from apn.simulation.lidar import Lidar2D, LidarConfig
 from apn.simulation.robot import DifferentialDriveRobot
+from apn.simulation.scenarios import corridor_world
 from apn.simulation.world import Rectangle, World2D
 
 
@@ -24,7 +26,6 @@ def run_demo(show_plot: bool = False) -> None:
     robot = DifferentialDriveRobot(Pose2D(1.5, 1.5, 0.0))
     lidar = Lidar2D(LidarConfig(num_rays=181, range_max=8.0))
     grid = OccupancyGrid(width=120, height=80, resolution=0.1)
-
     scan = lidar.scan(world, robot.pose)
     grid.integrate_scan(robot.pose, scan)
 
@@ -32,11 +33,7 @@ def run_demo(show_plot: bool = False) -> None:
     print(f"Robot pose: x={robot.pose.x:.2f} m, y={robot.pose.y:.2f} m, yaw={robot.pose.yaw:.2f} rad")
     print(f"LiDAR rays: {len(scan.ranges)}")
     print(f"Nearest return: {min(scan.ranges):.2f} m")
-    occupied = sum(
-        grid.is_occupied(r, c)
-        for r in range(grid.height)
-        for c in range(grid.width)
-    )
+    occupied = sum(grid.is_occupied(r, c) for r in range(grid.height) for c in range(grid.width))
     print(f"Mapped occupied cells: {occupied}")
 
     if show_plot:
@@ -55,11 +52,21 @@ def run_demo(show_plot: bool = False) -> None:
         plt.show()
 
 
+def run_navigation_demo() -> None:
+    world, start, goal = corridor_world()
+    metrics = run_navigation(world, start, goal)
+    print(json.dumps(metrics.to_dict(), indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plot", action="store_true", help="display the occupancy grid")
     args = parser.parse_args()
     run_demo(show_plot=args.plot)
+
+
+def navigation_main() -> None:
+    run_navigation_demo()
 
 
 if __name__ == "__main__":
