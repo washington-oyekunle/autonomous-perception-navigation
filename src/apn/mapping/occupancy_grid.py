@@ -121,3 +121,72 @@ class OccupancyGrid:
                     chars.append(unknown)
             rows.append("".join(chars))
         return "\n".join(rows)
+
+    def quality_metrics(self) -> dict[str, int | float]:
+        """Summarize free / occupied / unknown cell counts and coverage."""
+        total = self.width * self.height
+        occupied = 0
+        free = 0
+        unknown = 0
+        for row in self.cells:
+            for value in row:
+                if value >= self.occupied_logit_threshold:
+                    occupied += 1
+                elif value < -0.1:
+                    free += 1
+                else:
+                    unknown += 1
+        observed = occupied + free
+        return {
+            "total_cells": total,
+            "occupied_cells": occupied,
+            "free_cells": free,
+            "unknown_cells": unknown,
+            "observed_cells": observed,
+            "coverage_ratio": observed / total if total else 0.0,
+        }
+
+    def to_dict(self) -> dict:
+        """Serialize grid metadata and log-odds cells for save/load."""
+        return {
+            "width": self.width,
+            "height": self.height,
+            "resolution": self.resolution,
+            "origin_x": self.origin_x,
+            "origin_y": self.origin_y,
+            "occupied_threshold": self.occupied_threshold,
+            "free_log_odds": self.free_log_odds,
+            "occupied_log_odds": self.occupied_log_odds,
+            "min_log_odds": self.min_log_odds,
+            "max_log_odds": self.max_log_odds,
+            "cells": [list(row) for row in self.cells],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> OccupancyGrid:
+        """Reconstruct a grid from :meth:`to_dict` output."""
+        grid = cls(
+            width=int(data["width"]),
+            height=int(data["height"]),
+            resolution=float(data["resolution"]),
+            origin_x=float(data.get("origin_x", 0.0)),
+            origin_y=float(data.get("origin_y", 0.0)),
+            occupied_threshold=float(data.get("occupied_threshold", 0.65)),
+            free_log_odds=float(data.get("free_log_odds", -0.4)),
+            occupied_log_odds=float(data.get("occupied_log_odds", 0.85)),
+            min_log_odds=float(data.get("min_log_odds", -5.0)),
+            max_log_odds=float(data.get("max_log_odds", 5.0)),
+        )
+        cells = data["cells"]
+        if len(cells) != grid.height or any(len(r) != grid.width for r in cells):
+            raise ValueError("Serialized cells do not match declared dimensions")
+        grid.cells = [[float(v) for v in row] for row in cells]
+        return grid
+
+    def is_free(self, row: int, col: int) -> bool:
+        """True when the cell is confidently free (not unknown, not occupied)."""
+        return self.cells[row][col] < -0.1
+
+    def is_unknown(self, row: int, col: int) -> bool:
+        value = self.cells[row][col]
+        return -0.1 <= value < self.occupied_logit_threshold
