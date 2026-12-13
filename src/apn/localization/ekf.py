@@ -21,6 +21,7 @@ class ExtendedKalmanFilter:
     pose: Pose2D
     gyro_bias: float = 0.0
     process_noise: tuple[float, float, float, float] = (0.015, 0.015, 0.008, 0.0002)
+    linear_velocity: float = 0.0
     covariance: list[list[float]] = field(default_factory=lambda: [
         [0.1, 0.0, 0.0, 0.0], [0.0, 0.1, 0.0, 0.0],
         [0.0, 0.0, 0.05, 0.0], [0.0, 0.0, 0.0, 0.01],
@@ -48,6 +49,17 @@ class ExtendedKalmanFilter:
         for i, q in enumerate(self.process_noise):
             self.covariance[i][i] += q * dt
         return self.pose
+
+    def predict_imu(self, measured_forward_acceleration: float, measured_yaw_rate: float, dt: float) -> Pose2D:
+        """Integrate IMU forward acceleration and gyro rate between fixes.
+
+        Velocity is maintained as a lightweight auxiliary state; wheel
+        odometry can periodically correct it in a fuller error-state EKF.
+        """
+        if dt <= 0:
+            raise ValueError("dt must be positive")
+        self.linear_velocity += measured_forward_acceleration * dt
+        return self.predict(self.linear_velocity, measured_yaw_rate, dt)
 
     def update_pose(self, measurement: Pose2D, variance: tuple[float, float, float] = (0.04, 0.04, 0.02)) -> Pose2D:
         if any(v <= 0 for v in variance):
