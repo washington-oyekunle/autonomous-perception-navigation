@@ -2,26 +2,32 @@
 
 The optional workspace under `ros2_ws/src` contains:
 
-- `apn_ros2_adapter`: a thin rclpy bridge publishing `/cmd_vel` and
-  subscribing to `/scan`, `/odom`, and `/camera/image_raw`.
-- `apn_description`: a basic URDF robot body with sensor mounting frames.
-- `apn_gazebo`: a Gazebo Sim world with static obstacle geometry.
-- `apn_bringup`: a launch entry point for the test world.
+- `apn_ros2_adapter`: an rclpy bridge publishing `/cmd_vel` and subscribing
+  to `/scan`, `/odom`, and `/camera/image_raw`.
+- `apn_description`: a basic URDF body and sensor mounting frames.
+- `apn_gazebo`: Gazebo Sim world, differential-drive robot model, LiDAR,
+  camera and IMU sensors, plus a ROS/Gazebo topic bridge configuration.
+- `apn_bringup`: a launch entry point that starts Gazebo, spawns the robot,
+  and starts `ros_gz_bridge`.
 
-The adapter is deliberately optional and the Python core does not import ROS 2.
-The supplied robot description is a geometry/frame starter, not a complete
-actuated robot: wheel joints, ros_gz bridge configuration, sensor plugins,
-controller manager configuration, TF publishers, and hardware interfaces must
-be completed for the chosen ROS 2 / Gazebo distribution.
+The SDF model uses Gazebo Sim's differential-drive system plugin. The bridge
+configuration expects ROS 2 Jazzy with Gazebo Harmonic and the matching
+`ros_gz_sim` / `ros_gz_bridge` packages.
 
-## Build in a sourced ROS 2 environment
+## Build
 
 ```bash
+# In the repository root, inside a sourced ROS 2 Jazzy environment:
+python -m pip install -e .
 cd ros2_ws
+rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
 ros2 launch apn_bringup simulation.launch.py
 ```
 
-Gazebo Harmonic and ROS 2 Jazzy are the intended reference combination.
-Exact plugin and bridge package names can vary by distribution.
+The supplied robot description and bridge are integration baselines. Validate
+the exact Gazebo plugin names and topic types against the installed distribution.
+The APN bridge currently forwards ROS messages through callbacks; conversion to
+APN-native scan/pose/image models and a closed-loop ROS navigation node remain
+follow-up integration work. This is not a certified physical robot stack.
