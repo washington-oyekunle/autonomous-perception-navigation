@@ -28,7 +28,7 @@ def main() -> None:
             self.declare_parameter("sensor_timeout", 0.5)
             self.grid = OccupancyGrid(int(self.get_parameter("map_width").value), int(self.get_parameter("map_height").value), float(self.get_parameter("map_resolution").value), origin_x=-10.0, origin_y=-10.0)
             self.slam = LidarSlam2D()
-            self.pose = None; self.goal = None; self.scan = None
+            self.pose = None; self.odom_pose = None; self.goal = None; self.scan = None
             self.last_scan = self.get_clock().now(); self.last_odom = self.get_clock().now()
             self.cmd_pub = self.create_publisher(Twist, "/cmd_vel", 10)
             self.map_pub = self.create_publisher(OccupancyGridMsg, "/map", 1)
