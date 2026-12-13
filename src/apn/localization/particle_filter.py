@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import cos, exp, hypot, pi, sin
+from math import atan2, cos, exp, hypot, log, pi, sin
 from random import Random
 
 from apn.models import Pose2D
@@ -38,7 +38,7 @@ class ParticleFilter:
         y = sum(p[1] * w for p, w in zip(self.particles, self.weights))
         s = sum(sin(p[2]) * w for p, w in zip(self.particles, self.weights))
         c = sum(cos(p[2]) * w for p, w in zip(self.particles, self.weights))
-        return Pose2D(x, y, __import__("math").atan2(s, c))
+        return Pose2D(x, y, atan2(s, c))
 
     def predict(self, linear: float, angular: float, dt: float,
                 linear_noise: float = 0.03, angular_noise: float = 0.02) -> None:
@@ -54,7 +54,7 @@ class ParticleFilter:
 
     def update_ranges(self, observations: list[RangeObservation]) -> Pose2D:
         if not observations:
-            return self.estimate
+            return posterior
         log_weights = []
         for p in self.particles:
             score = 0.0
@@ -63,12 +63,13 @@ class ParticleFilter:
                     raise ValueError("Invalid range observation")
                 predicted = hypot(obs.landmark_x - p[0], obs.landmark_y - p[1])
                 error = (obs.distance - predicted) / obs.std
-                score += -0.5 * error * error - __import__("math").log(obs.std)
+                score += -0.5 * error * error - log(obs.std)
             log_weights.append(score)
         peak = max(log_weights)
         weights = [exp(max(-700.0, value - peak)) for value in log_weights]
         total = sum(weights)
         self.weights = [w / total for w in weights]
+        posterior = self.estimate
         # Systematic resampling controls particle impoverishment better than
         # independently sampling every particle.
         count = len(self.particles)
