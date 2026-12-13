@@ -15,8 +15,16 @@ def test_ekf_prediction_and_pose_update():
     ekf = ExtendedKalmanFilter(Pose2D(0, 0, 0))
     ekf.predict(1.0, 0.0, 1.0)
     assert abs(ekf.pose.x - 1.0) < 1e-6
+    ekf.predict_imu(0.5, 0.0, 1.0)
+    assert ekf.pose.x > 1.0
     ekf.update_pose(Pose2D(0.9, 0.0, 0.0))
     assert 0.9 < ekf.pose.x < 1.0
+
+
+def test_particle_filter_no_observations_keeps_current_estimate():
+    pf = ParticleFilter(Pose2D(0, 0, 0), count=50, seed=1)
+    before = pf.estimate
+    assert pf.update_ranges([]) == before
 
 
 def test_particle_filter_converges_toward_range_fix():
