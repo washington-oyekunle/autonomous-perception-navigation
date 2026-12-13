@@ -54,7 +54,7 @@ class ParticleFilter:
 
     def update_ranges(self, observations: list[RangeObservation]) -> Pose2D:
         if not observations:
-            return posterior
+            return self.estimate
         log_weights = []
         for p in self.particles:
             score = 0.0
@@ -88,4 +88,4 @@ class ParticleFilter:
             indices.append(j)
         self.particles = [self.particles[index][:] for index in indices]
         self.weights = [1.0 / count] * count
-        return self.estimate
+        return posterior
