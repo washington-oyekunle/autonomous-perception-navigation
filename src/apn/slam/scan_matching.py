@@ -88,4 +88,4 @@ class ICPScanMatcher:
             if abs(previous-error) < self.tolerance and hypot(dx, dy) < self.tolerance and abs(dyaw) < self.tolerance:
                 return ScanMatchResult(pose, True, iteration, count, error)
             previous = error
-        return ScanMatchResult(pose, True, self.max_iterations, count, previous)
+        # Exhausting the iteration budget is not convergence. Keep the best pose\n        # as a diagnostic, but let callers decide whether to fall back to odometry.\n        return ScanMatchResult(pose, False, self.max_iterations, count, previous)
