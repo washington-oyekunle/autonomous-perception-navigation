@@ -4,11 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 
+from apn.localization.odometry import OdometryConfig
 from apn.mapping.occupancy_grid import OccupancyGrid
 from apn.models import Pose2D
 from apn.navigation.autonomy import run_navigation
 from apn.perception.camera import Landmark, SyntheticCamera
 from apn.perception.detector import ColourBlobDetector
+from apn.perception.fusion import associate_tracks_with_scan
 from apn.perception.tracking import MultiObjectTracker
 from apn.simulation.lidar import Lidar2D, LidarConfig
 from apn.simulation.robot import DifferentialDriveRobot
@@ -36,8 +38,9 @@ def run_demo(show_plot: bool = False) -> None:
     print(f"Robot pose: x={robot.pose.x:.2f} m, y={robot.pose.y:.2f} m, yaw={robot.pose.yaw:.2f} rad")
     print(f"LiDAR rays: {len(scan.ranges)}")
     print(f"Nearest return: {min(scan.ranges):.2f} m")
-    occupied = sum(grid.is_occupied(r, c) for r in range(grid.height) for c in range(grid.width))
-    print(f"Mapped occupied cells: {occupied}")
+    quality = grid.quality_metrics()
+    print(f"Mapped occupied cells: {quality['occupied_cells']}")
+    print(f"Map coverage: {quality['coverage_ratio']:.3f}")
 
     if show_plot:
         try:
@@ -55,9 +58,16 @@ def run_demo(show_plot: bool = False) -> None:
         plt.show()
 
 
-def run_navigation_demo() -> None:
+def run_navigation_demo(planning_mode: str = "ground_truth") -> None:
     world, start, goal = corridor_world()
-    metrics = run_navigation(world, start, goal)
+    odom_cfg = OdometryConfig(linear_std=0.02, angular_std=0.01, seed=7)
+    metrics = run_navigation(
+        world,
+        start,
+        goal,
+        planning_mode=planning_mode,
+        odometry_config=odom_cfg,
+    )
     print(json.dumps(metrics.to_dict(), indent=2))
 
 
@@ -82,6 +92,36 @@ def run_perception_demo() -> None:
         }))
 
 
+def run_fusion_demo() -> None:
+    """Demonstrate camera tracks associated with a LiDAR scan."""
+    world = build_demo_world()
+    pose = Pose2D(0.0, 0.0, 0.0)
+    lidar = Lidar2D(LidarConfig(num_rays=91, range_max=8.0))
+    scan = lidar.scan(world, pose)
+
+    camera = SyntheticCamera()
+    detector = ColourBlobDetector()
+    tracker = MultiObjectTracker()
+    landmarks = [Landmark(1, 4.0, 0.5), Landmark(2, 3.5, -0.8)]
+    frame = camera.render(pose, landmarks, timestamp=0.0)
+    detections = detector.detect(frame)
+    tracks = list(tracker.update(detections))
+    fused = associate_tracks_with_scan(tracks, scan, pose)
+
+    print(json.dumps({
+        "tracks": len(tracks),
+        "fused": [
+            {
+                "id": f.track_id,
+                "range_m": None if f.range_m is None else round(f.range_m, 2),
+                "bearing_rad": None if f.bearing_rad is None else round(f.bearing_rad, 3),
+                "confidence": round(f.confidence, 2),
+            }
+            for f in fused
+        ],
+    }, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plot", action="store_true", help="display the occupancy grid")
@@ -90,11 +130,23 @@ def main() -> None:
 
 
 def navigation_main() -> None:
-    run_navigation_demo()
+    parser = argparse.ArgumentParser(description="Run the navigation benchmark")
+    parser.add_argument(
+        "--mode",
+        choices=("ground_truth", "online"),
+        default="ground_truth",
+        help="planning mode",
+    )
+    args = parser.parse_args()
+    run_navigation_demo(planning_mode=args.mode)
 
 
 def perception_main() -> None:
     run_perception_demo()
+
+
+def fusion_main() -> None:
+    run_fusion_demo()
 
 
 if __name__ == "__main__":
