@@ -26,15 +26,22 @@ class DifferentialDriveRobot:
             raise ValueError("dt must be positive")
         v = max(-self.max_linear_speed, min(self.max_linear_speed, linear))
         w = max(-self.max_angular_speed, min(self.max_angular_speed, angular))
-        mid_yaw = self.pose.yaw + 0.5 * w * dt
-        candidate = Pose2D(
-            self.pose.x + v * cos(mid_yaw) * dt,
-            self.pose.y + v * sin(mid_yaw) * dt,
-            (self.pose.yaw + w * dt + pi) % (2 * pi) - pi,
-        )
-        if self._collides(candidate, world):
-            return self.pose
-        self.pose = candidate
+        # Sample intermediate poses to approximate swept-footprint collision.
+        samples = 3 if abs(v) * dt > self.radius * 0.4 else 1
+        current = self.pose
+        for i in range(1, samples + 1):
+            frac = i / samples
+            step_dt = dt * frac
+            mid_yaw = self.pose.yaw + 0.5 * w * step_dt
+            candidate = Pose2D(
+                self.pose.x + v * cos(mid_yaw) * step_dt,
+                self.pose.y + v * sin(mid_yaw) * step_dt,
+                (self.pose.yaw + w * step_dt + pi) % (2 * pi) - pi,
+            )
+            if self._collides(candidate, world):
+                return self.pose
+            current = candidate
+        self.pose = current
         return self.pose
 
     def _collides(self, pose: Pose2D, world: World2D) -> bool:
