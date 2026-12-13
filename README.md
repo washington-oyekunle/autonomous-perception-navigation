@@ -33,7 +33,7 @@ Optional perception model:
 
     python -m pip install -e ".[learned]"
 
-## SLAM backend and dataset benchmarking
+## Hackathon demo\n\nSee [docs/HACKATHON_DEMO.md](docs/HACKATHON_DEMO.md) for a clean setup, reproducible demo sequence, technical explanation, judge Q&A, and an honest validation checklist.\n\n## SLAM backend and dataset benchmarking
 
 The SLAM implementation is described in [docs/SLAM_BACKEND.md](docs/SLAM_BACKEND.md). It uses nearest-neighbour ICP to register scans, a pose graph to retain relative constraints, and spatially proposed revisits that must pass ICP fitness checks before becoming loop-closure edges.
 
