@@ -1,19 +1,43 @@
-from math import cos
+from math import cos, hypot, pi, sin
+
 from apn.models import LaserScan, Pose2D
-from apn.slam.scan_matching import ICPScanMatcher
 from apn.slam.pose_graph import LoopClosureDetector, PoseGraph
+from apn.slam.scan_matching import ICPScanMatcher
 
 
 def test_icp_recovers_small_pose_offset():
-    angles = [-1.2 + i*0.06 for i in range(41)]
-    world_points = [(3.0, y) for y in [i*0.08-1.6 for i in range(41)]]
-    ranges = tuple(3.0/max(0.1, cos(a)) for a in angles)
-    scan = LaserScan(ranges, angles[0], 0.06, 0.05, 10.0)
-    # A deliberately shifted initial guess, with target points sampled in world coordinates.
-    target = [(x+0.12, y-0.04) for x, y in world_points]
-    result = ICPScanMatcher(max_correspondence_distance=0.5).match(
-        scan, Pose2D(0.12, -0.04, 0.0), target)
+    count = 120
+    angle_min = -pi
+    increment = 2 * pi / count
+    ranges = tuple(
+        3.0 + 0.35 * sin(3 * (angle_min + i * increment))
+        + 0.2 * cos(5 * (angle_min + i * increment))
+        for i in range(count)
+    )
+    scan = LaserScan(ranges, angle_min, increment, 0.05, 10.0)
+    truth = Pose2D(0.25, -0.12, 0.08)
+    target = [
+        (
+            truth.x + r * cos(angle_min + i * increment + truth.yaw),
+            truth.y + r * sin(angle_min + i * increment + truth.yaw),
+        )
+        for i, r in enumerate(ranges)
+    ]
+    initial = Pose2D(0.23, -0.11, 0.07)
+    result = ICPScanMatcher(max_correspondence_distance=0.8).match(
+        scan, initial, target
+    )
+    assert result.converged
     assert result.correspondences >= 8
+    assert hypot(result.pose.x - truth.x, result.pose.y - truth.y) < 0.01
+    assert abs(result.pose.yaw - truth.yaw) < 0.01
+
+
+def test_icp_rejects_insufficient_geometry():
+    scan = LaserScan((1.0, 1.0, 1.0), -0.5, 0.5, 0.05, 10.0)
+    result = ICPScanMatcher().match(scan, Pose2D(0.0, 0.0), [])
+    assert not result.converged
+    assert result.correspondences == 0
 
 
 def test_pose_graph_loop_constraint_reduces_drift():
