@@ -22,9 +22,10 @@ mapping, localization, planning, and autonomous navigation.
 - Geometric camera–LiDAR association (fusion interface).
 - IMU noise/bias model, planar EKF, and Monte-Carlo range localization.
 - Learned detector adapter for optional Ultralytics YOLO weights.
-- SLAM/map evaluation metrics against simulator ground truth.
+- 2-D LiDAR ICP scan matching, keyframe SLAM, and loop-closure pose-graph relaxation.
+- KITTI odometry sequence reader and ATE benchmark runner (external data required).
 - Dynamic obstacles, LiDAR reactive avoidance, and recovery state machine.
-- Optional ROS 2 bridge, URDF, Gazebo world, and launch assets.
+- ROS 2 closed-loop goal follower publishing velocity, occupancy map, and estimated pose.
 - Per-run JSON metrics and automated tests in GitHub Actions.
 
 ## Quick start
