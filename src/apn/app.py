@@ -5,6 +5,7 @@ import argparse
 import json
 
 from apn.localization.odometry import OdometryConfig
+from apn.navigation.dynamic_simulation import run_dynamic_navigation
 from apn.mapping.occupancy_grid import OccupancyGrid
 from apn.models import Pose2D
 from apn.navigation.autonomy import run_navigation
@@ -15,7 +16,8 @@ from apn.perception.tracking import MultiObjectTracker
 from apn.simulation.lidar import Lidar2D, LidarConfig
 from apn.simulation.robot import DifferentialDriveRobot
 from apn.simulation.scenarios import corridor_world
-from apn.simulation.world import Rectangle, World2D
+from apn.simulation.world import DynamicObstacle, Rectangle, World2D
+from apn.slam.evaluation import evaluate_slam
 
 
 def build_demo_world() -> World2D:
@@ -120,6 +122,38 @@ def run_fusion_demo() -> None:
             for f in fused
         ],
     }, indent=2))
+
+
+def run_slam_evaluation_demo() -> None:
+    world, _, _ = corridor_world()
+    lidar = Lidar2D(LidarConfig(num_rays=121, range_max=7.0))
+    truth_poses = [Pose2D(1.0 + i * 0.15, 1.0 + i * 0.08, 0.35) for i in range(40)]
+    estimated_poses = [
+        Pose2D(p.x + 0.015 * i, p.y - 0.006 * i, p.yaw + 0.002 * i)
+        for i, p in enumerate(truth_poses)
+    ]
+    scans = [lidar.scan(world, pose) for pose in truth_poses]
+    _, metrics = evaluate_slam(
+        world, estimated_poses, truth_poses, scans, resolution=0.1
+    )
+    print(json.dumps(metrics.to_dict(), indent=2))
+
+
+def run_dynamic_demo() -> None:
+    world, start, goal = corridor_world()
+    world.add_dynamic_obstacle(
+        DynamicObstacle(Rectangle(5.0, 1.0, 5.4, 1.8), 0.0, 0.25)
+    )
+    metrics = run_dynamic_navigation(world, start, goal)
+    print(json.dumps(metrics.to_dict(), indent=2))
+
+
+def slam_main() -> None:
+    run_slam_evaluation_demo()
+
+
+def dynamic_main() -> None:
+    run_dynamic_demo()
 
 
 def main() -> None:
