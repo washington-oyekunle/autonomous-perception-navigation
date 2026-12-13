@@ -66,14 +66,14 @@ class PoseGraph:
                 ea = atan2(sin(predicted.yaw-actual.yaw), cos(predicted.yaw-actual.yaw))
                 w = edge.weight
                 if edge.target != 0:
-                    dx[edge.target][0] += ex*w
-                    dx[edge.target][1] += ey*w
-                    dx[edge.target][2] += ea*w
+                    dx[edge.target][0] -= ex*w
+                    dx[edge.target][1] -= ey*w
+                    dx[edge.target][2] -= ea*w
                     weights[edge.target] += w
                 if edge.source != 0:
-                    dx[edge.source][0] -= ex*w
-                    dx[edge.source][1] -= ey*w
-                    dx[edge.source][2] -= ea*w
+                    dx[edge.source][0] += ex*w
+                    dx[edge.source][1] += ey*w
+                    dx[edge.source][2] += ea*w
                     weights[edge.source] += w
             for i in range(1, len(poses)):
                 if weights[i]:
