@@ -1,152 +1,59 @@
 # Autonomous Perception & Navigation
 
-A simulation-first robotics research platform for environmental perception,
-mapping, localization, planning, and autonomous navigation.
+A simulation-first robotics research platform for 2-D perception, mapping, localization, SLAM, planning, and autonomous navigation.
 
-**Current status:** Milestone 2 / early Milestone 3–4 foundation  
 **Language:** Python 3.11+  
-**Core dependencies:** Python standard library only  
-**Version:** 0.3.0
+**Core dependencies:** Python standard library  
+**ROS integration:** Optional ROS 2 workspace
 
-## What works today
+## Implemented capabilities
 
-- Differential-drive robot simulation with intermediate-sample collision checks.
-- Configurable 2D LiDAR ray casting.
-- Log-odds occupancy mapping from range scans, with save/load and quality metrics.
-- 8-connected A* planning with unknown-space and diagonal-corner safeguards.
-- Robot-footprint obstacle inflation for conservative route planning.
-- Closed-loop waypoint navigation in a deterministic corridor benchmark.
-- **Online-map replanning mode** (plan from the robot’s own occupancy grid).
-- Wheel odometry with optional Gaussian noise and pose-error reporting.
-- Synthetic pinhole camera, colour-blob object detection, and multi-object tracking.
-- Geometric camera–LiDAR association (fusion interface).
-- IMU noise/bias model, planar EKF, and Monte-Carlo range localization.
-- Learned detector adapter for optional Ultralytics YOLO weights.
-- SLAM/map evaluation metrics against simulator ground truth.
-- Dynamic obstacles, LiDAR reactive avoidance, and recovery state machine.
-- Optional ROS 2 bridge, URDF, Gazebo world, and launch assets.
-- Per-run JSON metrics and automated tests in GitHub Actions.
+- Differential-drive simulation and configurable 2-D LiDAR.
+- Log-odds occupancy mapping and map serialization.
+- A* planning, waypoint control, dynamic-obstacle avoidance, and recovery.
+- Wheel odometry, planar IMU model, EKF, and Monte-Carlo localization baselines.
+- Camera perception, multi-object tracking, camera-LiDAR association, and optional YOLO adapter.
+- 2-D LiDAR point-to-point ICP scan matching.
+- Keyframe-based SLAM with sequential pose constraints and ICP-verified loop-closure proposals.
+- Anchor-fixed weighted pose-graph relaxation.
+- KITTI odometry sequence reader and ATE diagnostic runner.
+- ROS 2 goal-following node connected to scan, odometry, goal, velocity, map, and SLAM-pose topics.
 
 ## Quick start
 
-```bash
-python -m venv .venv
-# Activate the environment, then:
-python -m pip install -e ".[dev]"
-pytest
-apn-demo
-apn-navigate
-apn-navigate --mode online
-apn-perception
-apn-fusion
-apn-slam-eval
-apn-dynamic
-```
+    python -m venv .venv
+    python -m pip install -e ".[dev]"
+    pytest
+    apn-demo
+    apn-navigate
+    apn-slam-eval
+    apn-dynamic
 
-Optional occupancy-grid plot:
+Optional perception model:
 
-```bash
-python -m pip install -e ".[visualization]"
-apn-demo --plot
-```
+    python -m pip install -e ".[learned]"
 
-## Navigation benchmark
+## SLAM backend and dataset benchmarking
 
-`apn-navigate` runs a deterministic environment with alternating wall openings.
-It builds a conservative ground-truth planning map (default), computes an A*
-route, follows it with a bounded differential-drive controller, and independently
-integrates simulated LiDAR scans into an online occupancy grid.
+The SLAM implementation is described in [docs/SLAM_BACKEND.md](docs/SLAM_BACKEND.md). It uses nearest-neighbour ICP to register scans, a pose graph to retain relative constraints, and spatially proposed revisits that must pass ICP fitness checks before becoming loop-closure edges.
 
-Use `--mode online` to enable periodic replanning from the robot’s own map
-(unknown cells remain blocked). Parallel wheel odometry reports dead-reckoning
-error against simulator ground truth.
+Download a KITTI odometry sequence separately, then run:
 
-The report includes success, simulated time, travelled distance, final goal
-error, collision events, route size, mapped occupied cells, replan count,
-odometry error, and map coverage ratio.
+    apn-kitti /data/kitti/sequences/00 --poses /data/kitti/poses/00.txt --max-frames 500 --output results/kitti-00.json
 
-**Important experimental boundary:** ground-truth mode still uses simulator
-geometry for the initial plan. Online mode uses the sensor-built map for
-replanning but does not yet include full SLAM or localization feedback into
-control. Neither should be described as finished real-world autonomy.
+Velodyne XY returns are projected to a 720-bin planar scan. This is a 2-D diagnostic and discards vertical structure. The current runner uses KITTI ground-truth poses as its motion prior, so it is an oracle-assisted scan-registration diagnostic, not a fair autonomous odometry benchmark. For a defensible benchmark, replace the prior with synchronized wheel/IMU odometry and report both ATE and RPE across multiple sequences. Dataset files are not bundled.
 
-## Localization
+## ROS 2 navigation
 
-The IMU model provides noisy yaw-rate and forward-acceleration samples.
-The planar EKF fuses velocity prediction with absolute pose fixes and estimates
-gyro bias. The particle filter performs Monte-Carlo localization from known-map
-range observations. These are algorithm baselines, not production-grade sensor
-calibration or a full 3D inertial navigation stack.
+The ROS 2 adapter includes a closed-loop goal follower. It subscribes to `/scan`, `/odom`, and `/goal`; publishes `/cmd_vel`, `/map`, and `/apn/pose`; and feeds the optimized SLAM pose into goal tracking.
 
-## Learned detector
+See [docs/ROS2_NAVIGATION.md](docs/ROS2_NAVIGATION.md) for ROS 2 Jazzy build and run instructions. The workspace has not yet been built or run in a live ROS 2/Gazebo environment.
 
-Install `python -m pip install -e ".[learned]"` to enable the optional
-Ultralytics YOLO adapter. Supply a compatible model weights file and an image
-path or RGB array. Model weights and datasets are not bundled in this repository.
+## Experimental boundaries
 
-## SLAM evaluation
+This is research software, not certified physical-robot control. ICP is currently point-to-point, the pose-graph optimizer is iterative relaxation rather than sparse nonlinear least squares, and loop closure is based on spatial proximity plus ICP fitness. It still needs robust outlier rejection, submaps, covariance-aware optimization, calibration, and real sensor trials.
 
-`apn-slam-eval` scores trajectory error and occupancy-map quality against
-simulator ground truth. It integrates scans at estimated poses, then reports
-trajectory RMSE, map precision/recall/F1/IoU, and known-cell coverage. The
-current harness does not implement loop closure or pose-graph optimization.
-
-## Dynamic obstacles and recovery
-
-The simulator supports translating obstacles. A LiDAR reactive layer slows or
-stops the robot near hazards, while a deterministic recovery state machine
-backs up, rotates, and cools down after repeated blocked motion.
-Run `apn-dynamic` for the integrated moving-obstacle scenario.
-
-## ROS 2 / Gazebo
-
-Optional starter assets live in `ros2_ws/src`. See
-[docs/ROS2_GAZEBO.md](docs/ROS2_GAZEBO.md). The bridge and world are integration
-scaffolding; robot actuation plugins and sensor bridge configuration remain
-distribution-specific setup work.
-
-## Visual perception & fusion baseline
-
-`apn-perception` renders a deterministic synthetic camera frame, segments red
-landmark blobs, and associates detections over consecutive frames.
-
-`apn-fusion` demonstrates nearest-neighbour association of visual tracks with
-LiDAR range returns in the robot frame. This validates the fusion interface;
-it is not a trained detector or a full multi-hypothesis tracker.
-
-## Architecture
-
-- `models.py`: shared pose, point, and scan types.
-- `simulation/`: world, robot, LiDAR, and benchmark scenarios.
-- `mapping/`: log-odds occupancy grid with serialization.
-- `planning/`: A* path search and grid-to-world conversion.
-- `navigation/`: waypoint control and closed-loop experiment runner.
-- `localization/`: wheel odometry and dead-reckoning estimates.
-- `perception/`: camera, detector, tracker, and fusion helpers.
-
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the full engineering plan.
-
-- [x] Simulation, robot, and LiDAR foundation
-- [x] Occupancy mapping and A* path planning
-- [x] Footprint-aware planning and closed-loop navigation benchmark
-- [x] Online-map-driven replanning (baseline)
-- [x] Wheel odometry with configurable noise
-- [x] Map save/load and coverage metrics
-- [x] Synthetic camera, detections, tracking, and LiDAR association
-- [ ] Learned / real-image detector adapter
-- [ ] IMU model and multi-sensor localization (EKF / particle filter)
-- [ ] Full SLAM evaluation against simulator ground truth
-- [ ] Dynamic obstacle avoidance and recovery behaviours
-- [ ] ROS 2 / Gazebo adapters
-
-## Safety
-
-This is research software running in simulation. It is not certified for physical
-robots. Hardware operation requires independent emergency stops, conservative
-speed and workspace limits, sensor-failure handling, hardware-in-the-loop tests,
-and a documented safety review.
+The KITTI runner has not been executed against downloaded dataset files in this environment. ROS 2/Gazebo build and runtime validation are also outstanding. Do not connect this stack to a physical robot without independent emergency stops, speed/workspace limits, watchdogs, collision testing, and a safety review.
 
 ## License
 
