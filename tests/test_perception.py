@@ -1,6 +1,6 @@
 from apn.models import Pose2D
 from apn.perception.camera import CameraConfig, Landmark, SyntheticCamera
-from apn.perception.detector import ColourBlobDetector
+from apn.perception.detector import ColourBlobDetector, Detection
 from apn.perception.tracking import MultiObjectTracker
 
 
@@ -24,10 +24,9 @@ def test_tracker_preserves_identity_and_expires_lost_tracks():
         SyntheticCamera().render(Pose2D(0, 0, 0), [Landmark(1, 3, 0)])
     )[0]])
     track_id = first[0].track_id
-    second = tracker.update([type("D", (), {
-        "centroid_x": first[0].x + 4, "centroid_y": first[0].y,
-        "bbox": (0, 0, 1, 1), "confidence": 0.9, "class_name": "red_landmark"
-    })()])
+    second = tracker.update([
+        Detection(first[0].x + 4, first[0].y, (0, 0, 1, 1), 0.9)
+    ])
     assert second[0].track_id == track_id
     assert second[0].velocity_x == 4
     tracker.update([])
